@@ -14,7 +14,8 @@ import java.util.Locale;
  * A festive skin set by a theme's config.json: {@code festival} (or {@code seasonal_skin}), {@code festival_until},
  * {@code greeting} and {@code accent_color}. While it is active the pills get festive icons (a diya for the
  * network, a bell for Inputs, a marigold for Settings; for {@code halloween} a jack-o'-lantern, a bat and a
- * ghost), the greeting is replaced and the focus glow takes the accent colour. It switches itself off after
+ * ghost; for {@code christmas} a tree, the bell and Santa; for {@code new-year} gold fairy lights, the bell
+ * and a star), the greeting is replaced and the focus glow takes the accent colour. It switches itself off after
  * {@code festival_until}, so nobody has to remember to undo it.
  */
 final class Festival {
@@ -27,14 +28,14 @@ final class Festival {
     /** The festival with its own skin (jack-o'-lantern, bat, ghost, bats on the first Home) instead of the diya's. */
     static final String HALLOWEEN = "halloween";
 
-    /** Pumpkin orange, Halloween's accent when the theme names no colour. */
-    static final int PUMPKIN = 0xFFFF7A1A;
-
-    /** The festival with its own skin (tree, bell, Santa, snow on the first Home) instead of the diya's. */
-    static final String CHRISTMAS = "christmas";
+    /** The winter skins: a tree, the bell and Santa with snow (Christmas), or fairy lights, the bell and a star with confetti (New Year). */
+    static final String CHRISTMAS = "christmas", NEW_YEAR = "new-year";
 
     /** Christmas red, that skin's accent when the theme names no colour. */
     static final int CHRISTMAS_RED = 0xFFE0262F;
+
+    /** Pumpkin orange, Halloween's accent when the theme names no colour. */
+    static final int PUMPKIN = 0xFFFF7A1A;
 
     /** Lower-case festival name, or "" for none. */
     final String name;
@@ -88,6 +89,8 @@ final class Festival {
                 return res.getString(R.string.festival_halloween_greeting);
             case CHRISTMAS:
                 return pick(res.getString(R.string.christmas_greetings), christmasSlot(today), locales(res));
+            case NEW_YEAR:
+                return res.getString(R.string.festival_new_year_greeting);
             default:
                 return "";
         }
@@ -139,7 +142,7 @@ final class Festival {
         return language.equals("he") ? "iw" : language.equals("id") ? "in" : language;
     }
 
-    /** Whether this is the Christmas skin rather than the diya, bell and marigold. */
+    /** Whether this is the Christmas skin: a tree, the bell, Santa and snow. */
     boolean isChristmas() {
         return CHRISTMAS.equals(name);
     }
@@ -147,6 +150,16 @@ final class Festival {
     /** Whether this is the Halloween skin rather than the diya, bell and marigold. */
     boolean isHalloween() {
         return HALLOWEEN.equals(name);
+    }
+
+    /** Whether this is a winter skin (Christmas or New Year) rather than the diya, bell and marigold. */
+    boolean isWinter() {
+        return CHRISTMAS.equals(name) || NEW_YEAR.equals(name);
+    }
+
+    /** Whether this is the New Year skin: gold lights, a star and confetti. */
+    boolean isNewYear() {
+        return NEW_YEAR.equals(name);
     }
 
     /** {@code #RRGGBB} to an opaque colour, anything else to 0. */

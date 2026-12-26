@@ -11,15 +11,15 @@ param(
     [string[]]$Tasks = @('assembleRelease')
 )
 $ErrorActionPreference = 'Stop'
-$Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$Root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $Project = $Project.TrimEnd('\', '/') -replace '\\', '/'
 $Image = if ($env:IMAGE) { $env:IMAGE } else { 'cleanyourtv-android-build' }
 $Volume = if ($env:GRADLE_VOLUME) { $env:GRADLE_VOLUME } else { 'cleanyourtv-gradle' }
 # Where the debug signing key lives inside the container; see tools/docker-build.md.
 $KeyDir = if ($env:KEY_DIR) { $env:KEY_DIR } else { '/gradle/.android' }
 
-if (-not (Test-Path (Join-Path $Root "$Project/settings.gradle")) -and
-    -not (Test-Path (Join-Path $Root "$Project/settings.gradle.kts"))) {
+if (-not (Test-Path -LiteralPath (Join-Path $Root "$Project/settings.gradle")) -and
+    -not (Test-Path -LiteralPath (Join-Path $Root "$Project/settings.gradle.kts"))) {
     throw "$Project is not a Gradle project in this repository (try launcher or addons/<name>)."
 }
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'docker is not installed or not on PATH.' }
@@ -43,20 +43,27 @@ if ($env:HOST_KEY_DIR) {
 # it: on a first run the image does not exist yet, so this probe writes "No such image" to stderr - the case
 # the line below is there to handle - and the build is never reached. Ask docker with 'Continue' and judge
 # the exit code.
+# Always x86-64, as in the shell twin: the Linux AAPT2 the Android Gradle plugin downloads is x86-64 only, so an
+# arm64 image (Windows on ARM) stops at :app:mergeReleaseResources (#2941). On an x86-64 computer it changes nothing.
+$Platform = 'linux/amd64'
 $ErrorActionPreference = 'Continue'
 docker image inspect $Image *> $null
 $Missing = $LASTEXITCODE -ne 0
 $ErrorActionPreference = 'Stop'
 if ($Missing) {
     Write-Host "Building the $Image image once (JDK 17, Android SDK 34, build-tools 34.0.0; a few minutes)..."
-    docker build -t $Image (Join-Path $Root 'tools/docker')
+    docker build --platform $Platform -t $Image (Join-Path $Root 'tools/docker')
     if ($LASTEXITCODE -ne 0) { throw 'docker build failed' }
 }
 
+# The caller's uid on Linux and macOS, as in the shell twin, so the build output is not owned by root. Windows
+# PowerShell 5.1 has no $IsLinux or $IsMacOS, and pwsh on Windows sets both false: Docker Desktop needs no --user.
+$userArgs = @()
+if ($IsLinux -or $IsMacOS) { $userArgs = @('--user', "$(id -u):$(id -g)") }
 # The whole repository is mounted: an add-on's gradlew may call ../../launcher/gradlew.
-docker run --rm @keyArgs -v "${Root}:/repo" -v "${Volume}:/gradle" -w "/repo/$Project" `
+docker run --rm --platform $Platform @userArgs @keyArgs -v "${Root}:/repo" -v "${Volume}:/gradle" -w "/repo/$Project" `
     -e "ANDROID_USER_HOME=$KeyDir" $Image sh ./gradlew --no-daemon --console=plain @Tasks
 if ($LASTEXITCODE -ne 0) { throw 'gradle failed in the container' }
 
-Get-ChildItem (Join-Path $Root "$Project/app/build/outputs/apk") -Recurse -Filter *.apk -ErrorAction SilentlyContinue |
+Get-ChildItem -LiteralPath (Join-Path $Root "$Project/app/build/outputs/apk") -Recurse -Filter *.apk -ErrorAction SilentlyContinue |
     ForEach-Object { Write-Host "APK: $($_.FullName.Substring($Root.Length + 1)) ($($_.Length) B)" }
