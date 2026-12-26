@@ -1,7 +1,7 @@
 # christmas-skin
 
 The `themes/christmas/` look (a snowy night with Santa's sleigh) plus the Christmas festive skin, which lives in
-the launcher of this branch (`christmas-skin`), not in the stock launcher:
+the launcher of this branch (`christmas-skin`, based on v3.8.0), in place of the stock Christmas skin:
 
 - a tree for Wi-Fi/Ethernet (lights on while online, off when the network drops), a bell for Inputs, Santa for Settings
 - snow over the first Home of the day
@@ -19,7 +19,7 @@ the launcher of this branch (`christmas-skin`), not in the stock launcher:
 TV_HOST=192.168.1.50 tools/theme.sh themes/christmas-skin
 ```
 
-On a launcher without the skin the theme still works and shows the diya skin instead of the tree and Santa.
+On a stock launcher the theme still works: 3.8 and later show their own Christmas skin (fairy lights and a tree), older ones show the diya skin or none.
 Do not set `greeting` in `config.json`: a fixed greeting beats the ones that follow the date.
 
 Wallpaper: an original CC0 illustration, see `CREDITS.md`. Santa and the tree are Fluent Emoji 3D (MIT), credited in
